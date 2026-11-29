@@ -40,7 +40,7 @@ $correct    = 'if (sender.SpentToday + totalDeduction > sender.DailyLimit)'
 $regression = 'if (sender.SpentToday + totalDeduction >= sender.DailyLimit)'
 
 # --- Проверки окружения --------------------------------------------------------
-if (-not (Get-Command git.exe -ErrorAction SilentlyContinue)) { throw "Invoke-Git не установлен: https://git-scm.com/download/win" }
+if (-not (Get-Command git.exe -ErrorAction SilentlyContinue)) { throw "Git не установлен: https://git-scm.com/download/win" }
 if (-not (& git.exe config user.name))  { $n = Read-Host "Введите имя для коммитов (git user.name)";  Invoke-Git config --global user.name  $n }
 if (-not (& git.exe config user.email)) { $e = Read-Host "Введите e-mail GitHub (git user.email)";    Invoke-Git config --global user.email $e }
 
@@ -54,7 +54,7 @@ Invoke-Git remote add origin $RepoUrl
 
 # --- Шаг 1. Исходный рабочий проект ---------------------------------------------
 Invoke-Git add -A
-& git.exe reset -q -- $regTests 2>$null          # тесты REG-001 добавим только в шаге 3
+& git.exe rm --cached -q -- $regTests 2>$null          # тесты REG-001 добавим только в шаге 3
 Invoke-Git commit -m "ЛР13: проект FreedomBank, категории Smoke/Regression, конвейер GitHub Actions + Coverlet"
 Invoke-Git push -u origin main
 Wait-Step "ШАГ 1 отправлен. Ожидается зеленый запуск (smoke 14/14, regression 110/110). Скриншот №1."
