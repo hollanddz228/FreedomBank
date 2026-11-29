@@ -1,0 +1,20 @@
+# .NET build output
+bin/
+obj/
+*.user
+.vs/
+
+# Test results and coverage
+TestResults/
+CoverageReport/
+coverage*.xml
+
+# Office temp files
+~$*
+
+# Отчеты по лабораторным (не часть исходного кода)
+*.docx
+
+# OS
+Thumbs.db
+.DS_Store

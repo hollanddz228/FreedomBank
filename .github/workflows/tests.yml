@@ -1,0 +1,106 @@
+# ЛР13 — Регрессионное тестирование и непрерывная интеграция
+# Конвейер CI для решения FreedomBank (.NET 9 + NUnit + Coverlet)
+#
+#   push / pull_request
+#        │
+#        ▼
+#   [smoke]  restore → build → dotnet test --filter Category=Smoke
+#        │   (быстрый набор; при падении полный прогон не запускается)
+#        ▼
+#   [regression]  restore → build → dotnet test --filter Category=Regression
+#                 + отчет о покрытии (Coverlet → ReportGenerator) → артефакты
+
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:   # ручной запуск из вкладки Actions
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  TEST_PROJECT: FreedomBank.Tests/FreedomBank.Tests.csproj
+
+jobs:
+  smoke:
+    name: Smoke-тесты (быстрая проверка)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Restore
+        run: dotnet restore $TEST_PROJECT
+
+      - name: Build
+        run: dotnet build $TEST_PROJECT --no-restore --configuration Release
+
+      - name: Smoke tests
+        run: >
+          dotnet test $TEST_PROJECT --no-build --configuration Release
+          --filter "Category=Smoke"
+          --logger "trx;LogFileName=smoke.trx"
+          --results-directory TestResults/smoke
+
+      - name: Upload smoke results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-results
+          path: TestResults/smoke
+
+  regression:
+    name: Полный регрессионный набор + покрытие
+    needs: smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Restore
+        run: dotnet restore $TEST_PROJECT
+
+      - name: Build
+        run: dotnet build $TEST_PROJECT --no-restore --configuration Release
+
+      - name: Regression tests (with Coverlet)
+        run: >
+          dotnet test $TEST_PROJECT --no-build --configuration Release
+          --filter "Category=Regression"
+          --verbosity normal
+          --logger "trx;LogFileName=regression.trx"
+          --collect "XPlat Code Coverage"
+          --settings coverlet.runsettings
+          --results-directory TestResults/regression
+
+      - name: Coverage report (ReportGenerator)
+        if: always()
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool
+          reportgenerator \
+            -reports:"TestResults/regression/**/coverage.cobertura.xml" \
+            -targetdir:"CoverageReport" \
+            -reporttypes:"Html;MarkdownSummaryGithub;TextSummary"
+          cat CoverageReport/Summary.txt
+          cat CoverageReport/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-test-results
+          path: TestResults/regression
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: CoverageReport
