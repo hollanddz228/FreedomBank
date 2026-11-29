@@ -166,7 +166,7 @@ public class FreedomBankService
             if (sender.Balance < totalDeduction)
                 throw new InvalidOperationException($"Недостаточно средств на счете отправителя {senderId}. Баланс: {sender.Balance}, требуется: {totalDeduction}");
 
-            if (sender.SpentToday + totalDeduction > sender.DailyLimit)
+            if (sender.SpentToday + totalDeduction >= sender.DailyLimit)
                 throw new InvalidOperationException($"Превышен суточный лимит операций ({sender.DailyLimit} KZT). Доступный остаток: {sender.DailyLimit - sender.SpentToday} KZT.");
 
             _repository.UpdateBalance(senderId, sender.Balance - totalDeduction);
